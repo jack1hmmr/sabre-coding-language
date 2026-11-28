@@ -1,0 +1,230 @@
+if (op == "set") {
+    eng.save(inst.dest, eng.val(inst.args.at(0)));
+}
+else if (op == "mov") {
+    eng.save(inst.dest, eng.val(inst.args.at(0)));
+}
+else if (op == "cpy") {
+    eng.save(inst.dest, eng.val(inst.args.at(0)));
+}
+else if (op == "swp") {
+    std::string name_a = inst.args.at(0).str_val;
+    std::string name_b = inst.args.at(1).str_val;
+    auto* val_a = eng.regs.at(name_a);
+    auto* val_b = eng.regs.at(name_b);
+    eng.save(name_a, val_b);
+    eng.save(name_b, val_a);
+}
+else if (op == "add") {
+    auto* a = eng.val(inst.args.at(0));
+    auto* b = eng.val(inst.args.at(1));
+    auto* ans = eng.builder.CreateAdd(a, b, "add");
+    eng.save(inst.dest, ans);
+}
+else if (op == "sub") {
+    auto* a = eng.val(inst.args.at(0));
+    auto* b = eng.val(inst.args.at(1));
+    auto* ans = eng.builder.CreateSub(a, b, "sub");
+    eng.save(inst.dest, ans);
+}
+else if (op == "mul") {
+    auto* a = eng.val(inst.args.at(0));
+    auto* b = eng.val(inst.args.at(1));
+    auto* ans = eng.builder.CreateMul(a, b, "mul");
+    eng.save(inst.dest, ans);
+}
+else if (op == "div") {
+    auto* a = eng.val(inst.args.at(0));
+    auto* b = eng.val(inst.args.at(1));
+    auto* ans = eng.builder.CreateSDiv(a, b, "div");
+    eng.save(inst.dest, ans);
+}
+else if (op == "mod") {
+    auto* a = eng.val(inst.args.at(0));
+    auto* b = eng.val(inst.args.at(1));
+    auto* ans = eng.builder.CreateSRem(a, b, "mod");
+    eng.save(inst.dest, ans);
+}
+else if (op == "neg") {
+    auto* a = eng.val(inst.args.at(0));
+    auto* ans = eng.builder.CreateNeg(a, "neg");
+    eng.save(inst.dest, ans);
+}
+else if (op == "and") {
+    auto* a = eng.val(inst.args.at(0));
+    auto* b = eng.val(inst.args.at(1));
+    auto* ans = eng.builder.CreateAnd(a, b, "and");
+    eng.save(inst.dest, ans);
+}
+else if (op == "or") {
+    auto* a = eng.val(inst.args.at(0));
+    auto* b = eng.val(inst.args.at(1));
+    auto* ans = eng.builder.CreateOr(a, b, "or");
+    eng.save(inst.dest, ans);
+}
+else if (op == "xor") {
+    auto* a = eng.val(inst.args.at(0));
+    auto* b = eng.val(inst.args.at(1));
+    auto* ans = eng.builder.CreateXor(a, b, "xor");
+    eng.save(inst.dest, ans);
+}
+else if (op == "shl") {
+    auto* a = eng.val(inst.args.at(0));
+    auto* b = eng.val(inst.args.at(1));
+    auto* ans = eng.builder.CreateShl(a, b, "shl");
+    eng.save(inst.dest, ans);
+}
+else if (op == "shr") {
+    auto* a = eng.val(inst.args.at(0));
+    auto* b = eng.val(inst.args.at(1));
+    auto* ans = eng.builder.CreateAShr(a, b, "shr");
+    eng.save(inst.dest, ans);
+}
+else if (op == "inc") {
+    auto* cur = eng.val(inst.args.at(0));
+    auto* ans = eng.builder.CreateAdd(cur, eng.builder.getInt64(1));
+    eng.save(inst.args.at(0).str_val, ans);
+}
+else if (op == "dec") {
+    auto* cur = eng.val(inst.args.at(0));
+    auto* ans = eng.builder.CreateSub(cur, eng.builder.getInt64(1));
+    eng.save(inst.args.at(0).str_val, ans);
+}
+else if (op == "clamp") {
+    auto* val = eng.val(inst.args.at(0));
+    auto* min_v = eng.val(inst.args.at(1));
+    auto* max_v = eng.val(inst.args.at(2));
+
+    auto* too_low = eng.builder.CreateICmpSLT(val, min_v);
+    auto* step1 = eng.builder.CreateSelect(too_low, min_v, val);
+
+    auto* too_high = eng.builder.CreateICmpSGT(step1, max_v);
+    auto* ans = eng.builder.CreateSelect(too_high, max_v, step1);
+
+    eng.save(inst.dest, ans);
+}
+else if (op == "sel") {
+    auto* is_eq = eng.builder.CreateICmpEQ(eng.val(inst.args.at(0)), eng.val(inst.args.at(1)));
+    auto* chosen = eng.builder.CreateSelect(is_eq, eng.val(inst.args.at(2)), eng.val(inst.args.at(3)));
+    eng.save(inst.dest, chosen);
+}
+else if (op == "cmp") {
+    auto* a = eng.val(inst.args.at(0));
+    auto* b = eng.val(inst.args.at(1));
+    eng.save("__cmp_a", a);
+    eng.save("__cmp_b", b);
+}
+else if (op == "je" || op == "jne" || op == "jlt" || op == "jgt" || op == "jle" || op == "jge") {
+    bool used_cmp = (inst.args.size() == 1);
+    auto* a = used_cmp ? eng.regs.at("__cmp_a") : eng.val(inst.args.at(0));
+    auto* b = used_cmp ? eng.regs.at("__cmp_b") : eng.val(inst.args.at(1));
+    std::string label = used_cmp ? inst.args.at(0).str_val : inst.args.at(2).str_val;
+
+    llvm::Value* cond = nullptr;
+    if (op == "je")  cond = eng.builder.CreateICmpEQ(a, b);
+    if (op == "jne") cond = eng.builder.CreateICmpNE(a, b);
+    if (op == "jlt") cond = eng.builder.CreateICmpSLT(a, b);
+    if (op == "jgt") cond = eng.builder.CreateICmpSGT(a, b);
+    if (op == "jle") cond = eng.builder.CreateICmpSLE(a, b);
+    if (op == "jge") cond = eng.builder.CreateICmpSGE(a, b);
+
+    auto* target_bb = eng.blocks.at(label);
+    auto* next_bb = llvm::BasicBlock::Create(eng.ctx, "cont", eng.main_fn);
+    eng.builder.CreateCondBr(cond, target_bb, next_bb);
+    eng.builder.SetInsertPoint(next_bb);
+}
+else if (op == "jmp") {
+    eng.builder.CreateBr(eng.blocks.at(inst.args.at(0).str_val));
+}
+else if (op == "chk") {
+    auto* a = eng.val(inst.args.at(0));
+    auto* b = eng.val(inst.args.at(1));
+    auto* is_ok = eng.builder.CreateICmpEQ(a, b);
+
+    auto* pass_bb = llvm::BasicBlock::Create(eng.ctx, "chk_ok", eng.current_fn);
+    auto* fail_bb = llvm::BasicBlock::Create(eng.ctx, "chk_fail", eng.current_fn);
+    eng.builder.CreateCondBr(is_ok, pass_bb, fail_bb);
+
+    eng.builder.SetInsertPoint(fail_bb);
+    eng.builder.CreateRet(eng.builder.getInt64(inst.line));
+
+    eng.builder.SetInsertPoint(pass_bb);
+}
+else if (op == "call") {
+    auto* target_fn = eng.mod.getFunction(inst.args.at(0).str_val);
+    std::vector<llvm::Value*> call_args;
+    for (size_t i = 1; i < inst.args.size(); ++i) {
+        call_args.push_back(eng.val(inst.args.at(i)));
+    }
+    auto* res = eng.builder.CreateCall(target_fn, call_args);
+    eng.save(inst.dest, res);
+}
+else if (op == "resb") {
+    auto* size = eng.val(inst.args.at(0));
+    auto* byte_type = eng.builder.getInt8Ty();
+    auto* malloc_call = llvm::CallInst::CreateMalloc(
+        eng.builder.GetInsertBlock(),
+        eng.builder.getInt64Ty(),
+        byte_type,
+        size,
+        nullptr,
+        nullptr,
+        "buf"
+    );
+    eng.builder.Insert(malloc_call);
+    eng.save(inst.dest, malloc_call);
+}
+else if (op == "brw") {
+    auto* size = eng.val(inst.args.at(0));
+    auto* byte_type = eng.builder.getInt8Ty();
+    auto* ptr = llvm::CallInst::CreateMalloc(
+        eng.builder.GetInsertBlock(),
+        eng.builder.getInt64Ty(),
+        byte_type,
+        size,
+        nullptr,
+        nullptr,
+        "brw_buf"
+    );
+    eng.builder.Insert(ptr);
+    eng.borrow_stack.push_back(ptr);
+    eng.save(inst.dest, ptr);
+}
+else if (op == "free") {
+    auto* ptr = eng.val(inst.args.at(0));
+    auto* free_call = llvm::CallInst::CreateFree(ptr, eng.builder.GetInsertBlock());
+    eng.builder.Insert(free_call);
+}
+else if (op == "wrb") {
+    auto* base_ptr = eng.val(inst.args.at(0));
+    auto* index = eng.val(inst.args.at(1));
+    auto* val_to_write = eng.val(inst.args.at(2));
+
+    auto* slot_ptr = eng.builder.CreateGEP(eng.builder.getInt64Ty(), base_ptr, index, "slot_addr");
+    eng.builder.CreateStore(val_to_write, slot_ptr);
+}
+else if (op == "rdb") {
+    auto* base_ptr = eng.val(inst.args.at(0));
+    auto* index = eng.val(inst.args.at(1));
+
+    auto* slot_ptr = eng.builder.CreateGEP(eng.builder.getInt64Ty(), base_ptr, index, "slot_addr");
+    auto* loaded = eng.builder.CreateLoad(eng.builder.getInt64Ty(), slot_ptr, "loaded_val");
+    eng.save(inst.dest, loaded);
+}
+else if (op == "prt") {
+    auto* printf_fn = eng.mod.getFunction("printf");
+    if (!printf_fn) {
+        auto* char_ptr = llvm::PointerType::get(eng.builder.getInt8Ty(), 0);
+        auto* fn_type = llvm::FunctionType::get(eng.builder.getInt32Ty(), {char_ptr}, true);
+        printf_fn = llvm::Function::Create(fn_type, llvm::Function::ExternalLinkage, "printf", eng.mod);
+    }
+
+    std::string fmt_str = inst.args.at(0).is_str ? "%s\n" : "%lld\n";
+    auto* fmt = eng.builder.CreateGlobalStringPtr(fmt_str);
+    auto* val = eng.val(inst.args.at(0));
+
+    eng.builder.CreateCall(printf_fn, {fmt, val});
+}
+else if (op == "ret") {
+    eng.builder.CreateRet(eng.val(inst.args.at(0)));
+}
