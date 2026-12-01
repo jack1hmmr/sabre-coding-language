@@ -46,15 +46,15 @@ inline bool check_safety(const std::vector<Instruction>& prog) {
             if (inst.kind != "OP") continue;
 
             if (section == ".bss" && inst.op != "resb") {
-                std::cerr << "Error line " << inst.line << ": Only 'resb' is allowed inside .bss, sorry but you gotta chnage that!\n";
+                std::cerr << "Error line " << inst.line << ": Only 'resb' is allowed inside .bss, you gotta change that or your .bss section will just become bs!\n";
                 ok = false;
             }
             if (section == ".data" && inst.op != "set") {
-                std::cerr << "Error line " << inst.line << ": Only 'set' constants are allowed inside .data!\n";
+                std::cerr << "Error line " << inst.line << ": Only 'set' constants are allowed inside .data, please set your expectations accordingly!\n";
                 ok = false;
             }
             if (section == ".text" && inst.op == "resb") {
-                std::cerr << "Error line " << inst.line << ": 'resb' belongs in .bss, you got this!\n";
+                std::cerr << "Error line " << inst.line << ": 'resb' belongs in .bss, just move it there and we will be back in bssisness\n";
                 ok = false;
             }
 
@@ -67,7 +67,7 @@ inline bool check_safety(const std::vector<Instruction>& prog) {
                 if (!a.is_slot) {
                     DataType t = a.is_str ? DataType::Str : DataType::Int;
                     if (line_type != DataType::Unknown && line_type != t) {
-                        std::cerr << "Error line " << inst.line << ": Cannot mix Int and Str, there both very different, but you knew that anyways!\n";
+                        std::cerr << "Error line " << inst.line << ": Cannot mix Int and Str, They're very different, and frankly, they aren't each other's type\n";
                         ok = false; poisoned = true;
                     }
                     line_type = t;
@@ -83,7 +83,7 @@ inline bool check_safety(const std::vector<Instruction>& prog) {
 
                 auto it = slots.find(base_name);
                 if (it == slots.end()) {
-                    std::cerr << "Error line " << inst.line << ": Unknown slot... just not there man idk what to tell ya '" << base_name << "'\n";
+                    std::cerr << "Error line " << inst.line << ": Unknown slot/couldn't find slot: '" << base_name << "'... I checked everywhere, man, you're just out of luck (and slots). Idk what to tell ya.\n";
                     ok = false; poisoned = true; continue;
                 }
                 if (it->second.state == CfgState::Poisoned) {
@@ -91,12 +91,12 @@ inline bool check_safety(const std::vector<Instruction>& prog) {
                 }
                 if (it->second.state == CfgState::MaybeDead) {
                     std::cerr << "Error line " << inst.line << ": '" << base_name
-                              << "' might already be moved/freed in another branch or loop pass (last touched on line " << it->second.last_line << ")!\n";
+                              << "' might already be moved/freed in another branch or loop pass (last touched on line " << it->second.last_line << ") maybe try turning it on and off again\n";
                     ok = false; poisoned = true; continue;
                 }
                 if (it->second.state != CfgState::Alive) {
                     std::cerr << "Error line " << inst.line << ": '" << base_name
-                              << "' was already moved/freed on line (sticky notes are a great way to track these things) " << it->second.last_line << "\n";
+                              << "' was already moved/freed on line " << it->second.last_line << " (sticky notes are a great way to track these things, but since you're a programmer, i can cover the expense)\n";
                     ok = false; poisoned = true; continue;
                 }
                 if ((inst.op == "wrb" || inst.op == "rdb") && i == 0 && it->second.type == DataType::Ptr) {
@@ -107,7 +107,7 @@ inline bool check_safety(const std::vector<Instruction>& prog) {
 
                 DataType arg_type = is_field ? DataType::Int : it->second.type;
                 if (line_type != DataType::Unknown && line_type != arg_type) {
-                    std::cerr << "Error line " << inst.line << ": Type mismatch on '" << a.str_val << "'\n";
+                    std::cerr << "Error line " << inst.line << ": Type mismatch on '" << a.str_val << "' no matter how hard i try i can not just get them to get along\n";
                     ok = false; poisoned = true;
                 }
 
@@ -130,11 +130,11 @@ inline bool check_safety(const std::vector<Instruction>& prog) {
                     std::string base_name = inst.dest.substr(0, dot);
                     auto it = slots.find(base_name);
                     if (it == slots.end()) {
-                        std::cerr << "Error line " << inst.line << ": Unknown slot... just not there man idk what to tell ya '" << base_name << "'\n";
+                        std::cerr << "Error line " << inst.line << ": Unknown/couldn't find slot: '" << base_name << "' i even checked under the couch cushions, no luck\n";
                         ok = false;
                     } else if (it->second.state != CfgState::Alive) {
                         std::cerr << "Error line " << inst.line << ": '" << base_name
-                                  << "' was already moved/freed on line (sticky notes are a great way to track these things) " << it->second.last_line << "\n";
+                                  << "' was already moved/freed on line " << it->second.last_line << " i cant keep track for you man.\n";
                         ok = false;
                     } else {
                         it->second.use_count++;
