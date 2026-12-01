@@ -11,13 +11,13 @@
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "Usage: ./my_compiler <file.rasm>\n";
+        std::cerr << "Usage: ./my_compiler <file.rasm>, nothing? i promise you clean binary code and you give me... nothing!\n";
         return 1;
     }
 
     std::ifstream file(argv);
     if (!file) {
-        std::cerr << "Error: Could not open file " << argv << "\n";
+        std::cerr << "Error: Could not open file " << argv << " labeled 'dead bird, do not open', so i didnt\n";
         return 1;
     }
     std::stringstream buffer;
@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
 
     // 2. Run your CFG safety & memory tag checker
     if (!check_safety(prog)) {
-        std::cerr << "Build failed due to safety errors.\n";
+        std::cerr << "Build failed due to safety errors, i know this sucks but your not the one typing out 1s and 0s.\n";
         return 1;
     }
 
@@ -87,7 +87,7 @@ int main(int argc, char** argv) {
     std::error_code ec;
     llvm::raw_fd_ostream dest("out.o", ec, llvm::sys::fs::OF_None);
     if (ec) {
-        std::cerr << "Could not open out.o: " << ec.message() << "\n";
+        std::cerr << "Could not open out.o: " << ec.message() << " its locked tighter than your moms dm's\n";
         return 1;
     }
 
@@ -96,6 +96,6 @@ int main(int argc, char** argv) {
     pass.run(eng.mod);
     dest.flush();
 
-    std::cout << "Compiled successfully -> out.o\n";
+    std::cout << "Compiled successfully -> out.o, honestly man im impressed, this is good stuff. even a computer program that writes in 1s and 0s is congratulating you\n";
     return 0;
 }
